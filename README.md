@@ -17,10 +17,6 @@ Azusa 是一款 Flutter 影视文件整理工具，支持 WebDAV 和 SMB 2/3。�
 
 > AI 只生成建议，不直接修改文件；分析会把扫描范围内的目录路径、文件名和整理要求发给你配置的 AI 服务，但不会上传文件内容。移动、重命名、写入元数据或删除都需确认。请先在测试目录验证，并备份重要数据。
 
-## 产品官网
-
-[Azusa 产品官网](https://foliagesea.github.io/Azusa/)由 GitHub Pages 从 `main` 分支的 `/docs` 目录发布。官网无需构建：可直接打开[首页](docs/index.html)，或在仓库根目录运行 `python3 -m http.server 8000 --directory docs`，再访问 `http://localhost:8000/`。
-
 ## 下载与开始使用
 
 从 [GitHub Releases](https://github.com/foliageSea/Azusa/releases) 下载适合设备的安装包：Android arm64 APK、Windows x64 EXE、Apple Silicon macOS DMG 或 Linux amd64 DEB。安装及校验说明见[构建与发版](docs/releasing.md)。
