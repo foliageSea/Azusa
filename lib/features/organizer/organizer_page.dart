@@ -24,7 +24,6 @@ import 'organizer_state.dart';
 import 'dav/empty_directory_dialog.dart';
 import 'file_server/file_server.dart';
 import 'file_server/file_server_factory.dart';
-import 'connections/webdav_manager.dart';
 import 'scrape/scrape_dialog.dart';
 import '../settings/settings_tab.dart';
 
@@ -242,13 +241,7 @@ class _OrganizerPageState extends ConsumerState<OrganizerPage> {
               children: [
                 if (status != null) ...[status, const SizedBox(height: 16)],
                 Expanded(
-                  child: _browser(
-                    context,
-                    state,
-                    locked: locked,
-                    root: root,
-                    scope: scope,
-                  ),
+                  child: _browser(context, state, locked: locked, root: root),
                 ),
               ],
             ),
@@ -470,7 +463,6 @@ class _OrganizerPageState extends ConsumerState<OrganizerPage> {
     OrganizerState state, {
     required bool locked,
     required String root,
-    required FileServerScope scope,
   }) {
     final connected = state.directory.isNotEmpty;
 
@@ -503,8 +495,7 @@ class _OrganizerPageState extends ConsumerState<OrganizerPage> {
       child: LayoutBuilder(
         builder: (context, box) {
           final compact = box.maxWidth < _compactPanelWidth;
-          final mobile = isMobileLayout(context);
-          const connection = WebDavManager(compact: true);
+          final compactActions = isMobileLayout(context) || box.maxWidth < 500;
           final actions = Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -558,7 +549,7 @@ class _OrganizerPageState extends ConsumerState<OrganizerPage> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                if (mobile)
+                if (compactActions)
                   FPopoverMenu(
                     menuAnchor: Alignment.topRight,
                     childAnchor: Alignment.bottomRight,
@@ -612,40 +603,27 @@ class _OrganizerPageState extends ConsumerState<OrganizerPage> {
                   const EmptyDirectoryButton(),
                 ],
               ],
-              if (!mobile || !connected) ...[
+              if (!compactActions || !connected) ...[
                 if (connected) const SizedBox(width: 8),
-                if (box.maxWidth < 360 && connected)
-                  FTooltip(
-                    tipBuilder: (_, _) => Text(context.l10n.disconnect),
-                    child: FButton.icon(
-                      key: const ValueKey('nas-connection-toggle'),
-                      variant: .outline,
-                      size: .sm,
-                      semanticsLabel: context.l10n.disconnect,
-                      onPress: locked ? null : _controller.disconnect,
-                      child: const Icon(FLucideIcons.unplug),
-                    ),
-                  )
-                else
-                  FButton(
-                    key: const ValueKey('nas-connection-toggle'),
-                    variant: connected ? .outline : .primary,
-                    size: .sm,
-                    mainAxisSize: MainAxisSize.min,
-                    onPress: locked
-                        ? null
-                        : connected
-                        ? _controller.disconnect
-                        : () => _openDirectory(null),
-                    prefix: Icon(
-                      connected ? FLucideIcons.unplug : FLucideIcons.plugZap,
-                    ),
-                    child: Text(
-                      connected
-                          ? context.l10n.disconnect
-                          : context.l10n.connectNas,
-                    ),
+                FButton(
+                  key: const ValueKey('nas-connection-toggle'),
+                  variant: connected ? .outline : .primary,
+                  size: .sm,
+                  mainAxisSize: MainAxisSize.min,
+                  onPress: locked
+                      ? null
+                      : connected
+                      ? _controller.disconnect
+                      : () => _openDirectory(null),
+                  prefix: Icon(
+                    connected ? FLucideIcons.unplug : FLucideIcons.plugZap,
                   ),
+                  child: Text(
+                    connected
+                        ? context.l10n.disconnect
+                        : context.l10n.connectNas,
+                  ),
+                ),
               ],
             ],
           );
@@ -657,46 +635,32 @@ class _OrganizerPageState extends ConsumerState<OrganizerPage> {
                 padding: compact
                     ? const EdgeInsets.fromLTRB(16, 10, 16, 8)
                     : const EdgeInsets.fromLTRB(20, 18, 16, 12),
-                child: !mobile && connected && box.maxWidth < 500
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              const Expanded(child: connection),
-                              const SizedBox(width: 8),
-                              actions.children.first,
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: actions.children.skip(2).toList(),
-                          ),
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          Expanded(child: connection),
-                          SizedBox(width: compact ? 8 : 16),
-                          actions,
-                        ],
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    if (connected) ...[
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) =>
+                              DirectoryBreadcrumb(
+                                key: const ValueKey('directory-breadcrumb'),
+                                directory: state.directory,
+                                root: root,
+                                locked: locked,
+                                onOpen: _openDirectory,
+                                collapseRoot: constraints.maxWidth < 130,
+                                currentKey: const ValueKey(
+                                  'directory-current-crumb',
+                                ),
+                              ),
+                        ),
                       ),
-              ),
-              if (connected) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: DirectoryBreadcrumb(
-                    key: const ValueKey('directory-breadcrumb'),
-                    directory: state.directory,
-                    root: root,
-                    locked: locked,
-                    onOpen: (path) => _openDirectory(path),
-                    currentKey: const ValueKey('directory-current-crumb'),
-                  ),
+                      const SizedBox(width: 8),
+                    ],
+                    actions,
+                  ],
                 ),
-                const SizedBox(height: 6),
-              ],
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
                 child: Row(

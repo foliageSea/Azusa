@@ -62,8 +62,14 @@ enum _FileServerType {
 }
 
 class WebDavManager extends ConsumerStatefulWidget {
-  const WebDavManager({super.key, this.compact = false, this.subtitle});
+  const WebDavManager({
+    super.key,
+    this.compact = false,
+    this.alignRight = false,
+    this.subtitle,
+  });
   final bool compact;
+  final bool alignRight;
   final String? subtitle;
   @override
   ConsumerState<WebDavManager> createState() => _WebDavManagerState();
@@ -188,6 +194,7 @@ class _WebDavManagerState extends ConsumerState<WebDavManager> {
     final connections = ref.watch(fileServerConnectionsProvider);
     if (widget.compact) {
       final items = connections.asData?.value ?? const <FileServerConnection>[];
+      if (widget.alignRight && items.isEmpty) return const SizedBox.shrink();
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,6 +209,7 @@ class _WebDavManagerState extends ConsumerState<WebDavManager> {
                       activeId: active,
                       locked: locked,
                       onSelect: select,
+                      alignRight: widget.alignRight,
                     ),
                   ),
           ),

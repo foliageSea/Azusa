@@ -11,6 +11,7 @@ class DirectoryBreadcrumb extends StatelessWidget {
     required this.onOpen,
     this.locked = false,
     this.currentKey,
+    this.collapseRoot = false,
     super.key,
   });
 
@@ -19,6 +20,7 @@ class DirectoryBreadcrumb extends StatelessWidget {
   final ValueChanged<String> onOpen;
   final bool locked;
   final Key? currentKey;
+  final bool collapseRoot;
 
   @override
   Widget build(BuildContext context) {
@@ -38,14 +40,17 @@ class DirectoryBreadcrumb extends StatelessWidget {
       crumbs.add((displayFileServerPath(directory), directory));
     }
 
+    final ancestors = crumbs.length > 1
+        ? crumbs.sublist(collapseRoot ? 0 : 1, crumbs.length - 1)
+        : const <(String, String)>[];
     return FBreadcrumb(
       children: [
-        if (crumbs.length > 1)
+        if (crumbs.length > 1 && !collapseRoot)
           FBreadcrumbItem(
             onPress: locked ? null : () => onOpen(root),
             child: Text(crumbs.first.$1),
           ),
-        if (crumbs.length > 2)
+        if (ancestors.isNotEmpty)
           FBreadcrumbItem.collapsed(
             key: const ValueKey('directory-ancestors'),
             semanticsLabel: context.l10n.parentDirectories,
@@ -53,8 +58,7 @@ class DirectoryBreadcrumb extends StatelessWidget {
             menu: [
               FItemGroup(
                 children: [
-                  for (final (label, path)
-                      in crumbs.skip(1).take(crumbs.length - 2))
+                  for (final (label, path) in ancestors)
                     FItem(
                       key: ValueKey('directory-ancestor-$path'),
                       title: Text(

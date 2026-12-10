@@ -18,6 +18,7 @@ class WebDavSwitcher extends ConsumerWidget {
     required this.activeId,
     required this.locked,
     required this.onSelect,
+    this.alignRight = false,
     super.key,
   });
 
@@ -25,6 +26,7 @@ class WebDavSwitcher extends ConsumerWidget {
   final String? activeId;
   final bool locked;
   final Future<void> Function(String) onSelect;
+  final bool alignRight;
 
   bool _locked(WidgetRef ref) {
     final state = ref.read(organizerProvider);
@@ -41,6 +43,7 @@ class WebDavSwitcher extends ConsumerWidget {
       key: const ValueKey('webdav-switcher-trigger'),
       semanticsLabel: '${l.switchConnection}: $name',
       variant: .ghost,
+      size: alignRight ? .sm : .md,
       mainAxisSize: MainAxisSize.min,
       prefix: const Icon(FLucideIcons.server),
       suffix: Icon(
@@ -81,8 +84,8 @@ class WebDavSwitcher extends ConsumerWidget {
       });
     }
     return FPopover(
-      popoverAnchor: Alignment.topLeft,
-      childAnchor: Alignment.bottomLeft,
+      popoverAnchor: alignRight ? Alignment.topRight : Alignment.topLeft,
+      childAnchor: alignRight ? Alignment.bottomRight : Alignment.bottomLeft,
       popoverBuilder: (_, controller) => Container(
         key: const ValueKey('webdav-switcher-popover-border'),
         width: 340,

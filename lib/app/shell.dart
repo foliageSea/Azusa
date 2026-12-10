@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../core/settings/settings.dart';
 import '../core/window/desktop_window.dart';
+import '../features/organizer/connections/webdav_manager.dart';
 import '../features/organizer/organizer_state.dart';
 import '../shared/azusa_logo.dart';
 import '../shared/widgets.dart';
@@ -446,7 +447,25 @@ class AppShell extends ConsumerWidget {
                                             labels[shell.currentIndex],
                                           ),
                                         ),
-                                        if (!window.available ||
+                                        if (shell.currentIndex == 1)
+                                          Expanded(
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.end,
+                                              children: [
+                                                if (!window.available ||
+                                                    window.fullScreen)
+                                                  themeToggle,
+                                                const Flexible(
+                                                  child: WebDavManager(
+                                                    compact: true,
+                                                    alignRight: true,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          )
+                                        else if (!window.available ||
                                             window.fullScreen)
                                           themeToggle,
                                       ],
