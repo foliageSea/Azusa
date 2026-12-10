@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 
+import 'responsive_button.dart';
+
 class LoadingButton extends StatelessWidget {
   const LoadingButton({
     required this.label,
@@ -20,6 +22,7 @@ class LoadingButton extends StatelessWidget {
     variant: variant,
     onPress: loading ? null : onPress,
     prefix: loading ? const FCircularProgress(size: .sm) : null,
-    child: Text(label),
+    builder: responsiveButtonContent,
+    child: Text(label, textAlign: TextAlign.center),
   );
 }

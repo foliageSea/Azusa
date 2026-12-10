@@ -316,83 +316,92 @@ class _WebDavManagerState extends ConsumerState<WebDavManager> {
         child: const Icon(FLucideIcons.ellipsis),
       ),
     );
-    final use = FButton(
-      key: ValueKey('use-webdav-${item.id}'),
-      variant: .outline,
-      size: .sm,
-      mainAxisSize: MainAxisSize.min,
-      onPress: locked ? null : () => select(item.id),
-      child: Text(l.useConnection),
-    );
+    final theme = context.theme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final narrow = constraints.maxWidth < 420;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    FLucideIcons.server,
-                    size: 20,
-                    color: context.theme.colors.mutedForeground,
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              selected: current,
+              child: FTappable(
+                key: ValueKey('file-server-row-${item.id}'),
+                focusedOutlineStyle: theme.style.focusedOutlineStyle,
+                onPress: locked || current ? null : () => select(item.id),
+                builder: (context, variants, child) => DecoratedBox(
+                  decoration: BoxDecoration(
+                    color:
+                        !current &&
+                            !locked &&
+                            (variants.contains(FTappableVariant.hovered) ||
+                                variants.contains(FTappableVariant.pressed))
+                        ? theme.colors.secondary
+                        : null,
+                    borderRadius: theme.style.borderRadius.md,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                  child: child,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        FLucideIcons.server,
+                        size: 20,
+                        color: theme.colors.mutedForeground,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  item.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.typography.body.md.copyWith(
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                FBadge(
+                                  variant: .secondary,
+                                  child: Text(fileServerProtocolLabel(item)),
+                                ),
+                                if (current)
+                                  FBadge(
+                                    variant: .secondary,
+                                    child: Text(l.currentConnection),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
                             Text(
-                              item.name,
+                              fileServerDisplayAddress(item),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: context.theme.typography.body.md.copyWith(
-                                fontWeight: FontWeight.w500,
+                              style: theme.typography.body.sm.copyWith(
+                                color: theme.colors.mutedForeground,
                               ),
                             ),
-                            FBadge(
-                              variant: .secondary,
-                              child: Text(fileServerProtocolLabel(item)),
-                            ),
-                            if (current)
-                              FBadge(
-                                variant: .secondary,
-                                child: Text(l.currentConnection),
-                              ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          fileServerDisplayAddress(item),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.theme.typography.body.sm.copyWith(
-                            color: context.theme.colors.mutedForeground,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  if (!current && !narrow) ...[const SizedBox(width: 16), use],
-                  const SizedBox(width: 8),
-                  menu,
-                ],
-              ),
-              if (!current && narrow)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12, left: 32),
-                  child: Align(alignment: Alignment.centerLeft, child: use),
                 ),
-            ],
-          );
-        },
+              ),
+            ),
+          ),
+          menu,
+        ],
       ),
     );
   }
@@ -546,11 +555,28 @@ class _FileServerEditorState extends ConsumerState<_FileServerEditor> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                widget.value == null ? l.addFileServer : l.editConnection,
-                style: context.theme.typography.body.lg.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.value == null ? l.addFileServer : l.editConnection,
+                      key: const ValueKey('file-server-editor-title'),
+                      style: context.theme.typography.body.lg.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  IntrinsicWidth(
+                    child: LoadingButton(
+                      key: const ValueKey('file-server-editor-test'),
+                      label: l.testWebdav,
+                      loading: busy && testing,
+                      variant: .outline,
+                      onPress: locked ? null : () => submit(test: true),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               FSelect<_FileServerType>.rich(
@@ -638,14 +664,6 @@ class _FileServerEditorState extends ConsumerState<_FileServerEditor> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  IntrinsicWidth(
-                    child: LoadingButton(
-                      label: l.testWebdav,
-                      loading: busy && testing,
-                      variant: .outline,
-                      onPress: locked ? null : () => submit(test: true),
-                    ),
-                  ),
                   FButton(
                     mainAxisSize: MainAxisSize.min,
                     variant: .outline,

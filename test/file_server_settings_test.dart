@@ -330,7 +330,7 @@ void main() {
       await _enter(tester, 'smb-editor-host', 'smb://samba.example.test:445');
       await _enter(tester, 'smb-editor-share', 'Library');
       await _enter(tester, 'webdav-editor-field-2', 'viewer');
-      await _tap(tester, find.text('Test'));
+      await _tap(tester, find.byKey(const ValueKey('file-server-editor-test')));
       expect(tested, isEmpty);
       expect(
         find.text(
@@ -350,7 +350,9 @@ void main() {
 
       await _enter(tester, 'smb-editor-share', ' Library ');
       await _enter(tester, 'webdav-editor-password', ' secret ');
-      await _tap(tester, find.text('Test'));
+      // The validation toast covers the header Test action until it dismisses.
+      await tester.pump(const Duration(seconds: 5));
+      await _tap(tester, find.byKey(const ValueKey('file-server-editor-test')));
       expect(tested.single.proxyMode, ProxyMode.manual);
       final testedConnection =
           tested.single.fileServerConnection! as SmbConnection;
@@ -370,6 +372,112 @@ void main() {
       expect(find.byKey(_editorKey), findsNothing);
     },
   );
+
+  for (final width in [407.0, 1200.0]) {
+    testWidgets('file server editor keeps Test beside its title at $width', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(Size(width, 793));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repository = _Repository();
+      final controller = await _mount(
+        tester,
+        location: SettingsTab.fileServers.location,
+        locale: const Locale('en'),
+        connections: const [_connection, _smb],
+        repository: repository,
+      );
+
+      await _tap(tester, find.byKey(const ValueKey('webdav-menu-smb')));
+      await _tap(tester, find.text('Edit'));
+      expect(repository.lookups, 1);
+      expect(controller.selected, isEmpty);
+
+      final title = find.byKey(const ValueKey('file-server-editor-title'));
+      final test = find.byKey(const ValueKey('file-server-editor-test'));
+      final titleBounds = tester.getRect(title);
+      final testBounds = tester.getRect(test);
+      final typeBounds = tester.getRect(find.byKey(_typeFieldKey));
+      final saveBounds = tester.getRect(find.text('Save'));
+      expect(
+        find.descendant(
+          of: find.byKey(_editorKey),
+          matching: find.text('Test'),
+        ),
+        findsOneWidget,
+      );
+      expect(testBounds.center.dy, closeTo(titleBounds.center.dy, 0.1));
+      expect(testBounds.left, greaterThan(titleBounds.right));
+      expect(testBounds.right, closeTo(typeBounds.right, 0.1));
+      expect(testBounds.bottom, lessThan(typeBounds.top));
+      expect(testBounds.bottom, lessThan(saveBounds.top));
+    });
+
+    testWidgets('settings select file servers by row at $width', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(Size(width, 793));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final organizer = _Organizer();
+      final controller = await _mount(
+        tester,
+        location: SettingsTab.fileServers.location,
+        locale: const Locale('en'),
+        connections: const [_connection, _smb],
+        organizer: organizer,
+      );
+      final nas = find.byKey(const ValueKey('file-server-row-nas'));
+      final smb = find.byKey(const ValueKey('file-server-row-smb'));
+      final current = find.widgetWithText(FBadge, 'Current connection');
+
+      void expectCurrent(Finder row) {
+        expect(current, findsOneWidget);
+        expect(find.descendant(of: row, matching: current), findsOneWidget);
+      }
+
+      expect(find.text('Use connection'), findsNothing);
+      expect(find.byKey(const ValueKey('use-webdav-smb')), findsNothing);
+      expectCurrent(nas);
+      final nasBounds = tester.getRect(nas);
+      final smbBounds = tester.getRect(smb);
+      expect(smbBounds.top - nasBounds.bottom, greaterThanOrEqualTo(8));
+
+      final edit = find.text('Edit');
+      await _tap(tester, find.byKey(const ValueKey('webdav-menu-smb')));
+      expect(edit, findsOneWidget);
+      expect(controller.selected, isEmpty);
+      expectCurrent(nas);
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(edit, findsNothing);
+
+      organizer.lock();
+      await tester.pumpAndSettle();
+      final smbName = find.descendant(of: smb, matching: find.text(_smb.name));
+      expect(smbName, findsOneWidget);
+      await tester.tap(smbName, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(controller.selected, isEmpty);
+      expectCurrent(nas);
+
+      organizer.unlock();
+      await tester.pumpAndSettle();
+      await tester.tap(smbName);
+      await tester.pumpAndSettle();
+      expect(controller.selected, [_smb.id]);
+      expectCurrent(smb);
+
+      await tester.tap(find.text(_connection.url));
+      await tester.pumpAndSettle();
+      expect(controller.selected, [_smb.id, _connection.id]);
+      expectCurrent(nas);
+
+      await tester.tap(smb);
+      await tester.pumpAndSettle();
+      expect(controller.selected, [_smb.id, _connection.id, _smb.id]);
+      expectCurrent(smb);
+    });
+  }
 
   testWidgets('mixed settings show SMB address and keep its edit protocol', (
     tester,
