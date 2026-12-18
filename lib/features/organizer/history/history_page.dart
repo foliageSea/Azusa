@@ -188,6 +188,20 @@ class _HistoryRowState extends State<_HistoryRow> {
                   },
                 }, style: theme.typography.body.md),
               ),
+              if (entry.isMcp) ...[
+                const StatusBadge(
+                  tone: StatusTone.info,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(FLucideIcons.bot, size: 12),
+                      SizedBox(width: 4),
+                      Text('AI · MCP'),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
               if (entry.completed != null)
                 StatusBadge(
                   tone: entry.completed! ? StatusTone.success : StatusTone.info,

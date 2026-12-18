@@ -16,6 +16,7 @@ import '../organizer/file_server/file_server_connection.dart';
 import '../organizer/file_server/file_server_factory.dart';
 import '../organizer/history/execution_history.dart';
 import '../organizer/history/history_entry.dart';
+import '../organizer/organizer_state.dart';
 import 'azusa_mcp_tools.dart';
 import 'mcp_server.dart';
 import 'mcp_settings.dart';
@@ -91,8 +92,12 @@ class _RiverpodMcpBackend implements AzusaMcpBackend {
   ) => RenameAgent(settings, client, tmdb, namingFormat: namingFormat);
 
   @override
-  Future<void> appendHistory(String record, {HistoryServer? server}) =>
-      ref.read(executionHistoryRepositoryProvider).append(record, server: server);
+  Future<void> appendHistory(String record, {HistoryServer? server}) async {
+    await ref
+        .read(executionHistoryRepositoryProvider)
+        .append(record, server: server);
+    ref.invalidate(executionHistoryProvider);
+  }
 }
 
 final mcpSupportedProvider = Provider<bool>((ref) => isDesktop);

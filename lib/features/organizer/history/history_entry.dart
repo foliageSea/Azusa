@@ -28,6 +28,7 @@ class HistoryEntry {
     this.target,
     this.startedAt,
     this.server,
+    this.actor,
   });
 
   final String raw, message, action;
@@ -35,6 +36,9 @@ class HistoryEntry {
   final DateTime? time, startedAt;
   final String? source, target;
   final HistoryServer? server;
+  final String? actor;
+
+  bool get isMcp => actor == 'MCP';
 
   static String _normalizedPath(String path) =>
       path.replaceFirst(RegExp(r'/+$'), '');
@@ -64,13 +68,19 @@ class HistoryEntry {
   static final _timestamp = RegExp(
     r'^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?) ',
   );
+  static final _actorTag = RegExp(r'^\[(MCP)\] ');
   static final _operation = RegExp(
     r'^(准备|完成)(重命名| move| upload| delete| mkdir) ',
   );
 
   factory HistoryEntry.parse(String raw, {HistoryServer? server}) {
     final stamp = _timestamp.firstMatch(raw);
-    final message = stamp == null ? raw : raw.substring(stamp.end);
+    final afterStamp = stamp == null ? raw : raw.substring(stamp.end);
+    final actorMatch = _actorTag.firstMatch(afterStamp);
+    final actor = actorMatch?.group(1);
+    final message = actorMatch == null
+        ? afterStamp
+        : afterStamp.substring(actorMatch.end);
     final operation = _operation.firstMatch(message);
     final action = operation?.group(2)?.trim() ?? '';
     final payload = operation == null
@@ -95,6 +105,7 @@ class HistoryEntry {
       source: source,
       target: target,
       server: server,
+      actor: actor,
     );
   }
 
@@ -112,9 +123,10 @@ class HistoryEntry {
     },
   };
 
-  (String?, String?, String) get _key => (
+  (String?, String?, String?, String) get _key => (
     server?.protocol,
     server?.connectionId,
+    actor,
     message.replaceFirst(RegExp(r'^(准备|完成)'), ''),
   );
 
@@ -128,6 +140,7 @@ class HistoryEntry {
     target: target,
     startedAt: start,
     server: server,
+    actor: actor,
   );
 
   static List<HistoryEntry> fromRecords(List<String> records) =>
@@ -137,7 +150,7 @@ class HistoryEntry {
     Iterable<ExecutionHistoryRecord> records,
   ) {
     final entries = <HistoryEntry?>[];
-    final pending = <(String?, String?, String), List<int>>{};
+    final pending = <(String?, String?, String?, String), List<int>>{};
     for (final record in records) {
       var entry = HistoryEntry.parse(record.raw, server: record.server);
       if (entry.completed == false) {

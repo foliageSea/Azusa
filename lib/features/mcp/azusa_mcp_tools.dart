@@ -563,11 +563,8 @@ class AzusaMcpToolchain {
         protocol: connection.protocol,
       );
       Future<void> record(String message) {
-        final timestamp = DateTime.now().toIso8601String().replaceFirst(
-          'T',
-          ' ',
-        );
-        return backend.appendHistory('$timestamp $message', server: server);
+        final timestamp = DateTime.now().toLocal();
+        return backend.appendHistory('$timestamp [MCP] $message', server: server);
       }
 
       final result = await RenameExecutor(client).execute(

@@ -487,6 +487,15 @@ void main() {
       isNotNull,
     );
     expect(backend.history.length, 2);
+    final parsedHistory = HistoryEntry.fromStoredRecords([
+      for (final item in backend.history)
+        ExecutionHistoryRecord(item.record, server: item.server),
+    ]);
+    expect(parsedHistory.length, 1);
+    expect(parsedHistory.single.isMcp, isTrue);
+    expect(parsedHistory.single.completed, isTrue);
+    expect(parsedHistory.single.source, '/media/movies/inception.2010.mkv');
+    expect(parsedHistory.single.target, '/media/movies/Inception (2010).mkv');
   });
 
   test('Legacy HTTP+SSE (/sse + /messages) transport works end-to-end', () async {
