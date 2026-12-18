@@ -9,6 +9,18 @@ import 'package:window_manager/window_manager.dart';
 bool get isDesktop =>
     !kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
 
+const desktopDefaultWindowSize = Size(1280, 800);
+const linuxDebugWindowSize = Size(480, 800);
+const desktopMinimumWindowSize = Size(480, 600);
+
+Size resolveInitialDesktopWindowSize({
+  bool? isLinux,
+  bool debugMode = kDebugMode,
+}) {
+  final linux = isLinux ?? (!kIsWeb && Platform.isLinux);
+  return linux && debugMode ? linuxDebugWindowSize : desktopDefaultWindowSize;
+}
+
 abstract class DesktopWindowController extends ChangeNotifier {
   bool get available;
   bool get macOS;
@@ -69,9 +81,9 @@ class NativeDesktopWindowController extends DesktopWindowController
     await windowManager.ensureInitialized();
     windowManager.addListener(this);
     await windowManager.waitUntilReadyToShow(
-      const WindowOptions(
-        size: Size(1280, 800),
-        minimumSize: Size(480, 600),
+      WindowOptions(
+        size: resolveInitialDesktopWindowSize(),
+        minimumSize: desktopMinimumWindowSize,
         center: true,
         title: 'Azusa',
         titleBarStyle: TitleBarStyle.hidden,
