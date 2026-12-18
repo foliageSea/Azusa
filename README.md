@@ -8,6 +8,7 @@
   <a href="https://github.com/foliageSea/Azusa/releases/latest"><img src="https://img.shields.io/github/v/release/foliageSea/Azusa?label=release&amp;color=orange" alt="最新发布版本"></a>
   <a href="https://github.com/foliageSea/Azusa/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/foliageSea/Azusa/release.yml?label=build&amp;logo=github" alt="发布构建状态"></a>
   <a href="https://github.com/foliageSea/Azusa/releases/latest"><img src="https://img.shields.io/badge/platform-Android%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="发布平台：Android、macOS、Windows、Linux"></a>
+  <a href="docs/mcp.md"><img src="https://img.shields.io/badge/MCP-HTTP%20%2F%20SSE-ff6b6b" alt="支持 MCP：HTTP / SSE"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="许可证：MIT"></a>
 </p>
 
@@ -31,6 +32,7 @@ Azusa 是一款 Flutter 影视文件整理工具，支持 WebDAV 和 SMB 2/3。�
 - **对话式整理助手**：支持电影、剧集及混合目录，按 TMDB 匹配生成建议；可多选目录、递归扫描、追加要求或调整作品和季目录结构。
 - **预览与执行**：以目录树预览，逐项改名或排除文件；执行前检查冲突，不覆盖同名目标。失败会停止，已完成的操作不会自动回滚。
 - **元数据搜刮与清理**：写入 Kodi、Jellyfin、Emby 兼容的 NFO，可选下载图片；独立预览和清理搜刮文件或空目录。
+- **桌面端 MCP 服务**：内置本地常驻 MCP 服务端，同时兼容 Streamable HTTP（`/mcp`）与旧版 HTTP + SSE（`/sse`），供其他 Agent 调用 NAS 浏览、TMDB 查询与影视整理能力；默认只读，可选开启写入与 Bearer 令牌鉴权，所有 MCP 执行操作均在执行历史中标记 `AI · MCP`。
 - **本地记录与配置**：查看执行历史和 AI 用量，切换明暗主题；支持配置备份，含凭据的备份需设置口令并加密。
 
 ## 软件截图
@@ -42,6 +44,7 @@ Azusa 是一款 Flutter 影视文件整理工具，支持 WebDAV 和 SMB 2/3。�
 | 文档 | 内容 |
 | --- | --- |
 | [配置与使用](docs/usage.md) | AI/TMDB、命名、备份、整理、搜刮与安全注意事项 |
+| [MCP 服务](docs/mcp.md) | 桌面端常驻 HTTP/SSE MCP 接入、工具列表与安全机制 |
 | [文件服务器](docs/file-servers.md) | WebDAV/SMB 连接、代理、协议限制与适配器扩展 |
 | [开发与测试](docs/development.md) | Flutter 环境、联调、目录结构与图标工具 |
 | [构建与发版](docs/releasing.md) | 安装包、签名、自动发版与失败恢复 |

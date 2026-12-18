@@ -121,10 +121,12 @@ flutter build macos --release
 | [lib/app](../lib/app) | 应用外壳、路由、主题和窗口外观 |
 | [lib/core](../lib/core) | 数据库、设置、日志和桌面窗口能力 |
 | [lib/features/assistant](../lib/features/assistant) | 整理对话、目录选择和方案预览 |
+| [lib/features/mcp](../lib/features/mcp) | 桌面端常驻 HTTP/SSE MCP 服务端、工具集与设置界面 |
 | [lib/features/organizer](../lib/features/organizer) | 通用文件服务器接口、WebDAV/SMB、AI/TMDB、搜刮、整理和历史 |
 | [lib/features/settings](../lib/features/settings) | 设置页面组件、配置备份和诊断组件 |
 | [lib/l10n](../lib/l10n) / [lib/shared](../lib/shared) | 中英文本地化和共享组件 |
 | [test](../test) / [tool](../tool) | 应用测试、联调、打包和发版工具 |
+| [website](../website) | 产品官网静态站点（通过 GitHub Pages 部署） |
 | [assets](../assets) | 字体、图标和第三方许可 |
 
 主要技术包括 Flutter/Dart、Forui、Riverpod、GoRouter、Dio、LangChain 和 SQLite。依赖版本以 [pubspec.yaml](../pubspec.yaml) 与 [pubspec.lock](../pubspec.lock) 为准。
