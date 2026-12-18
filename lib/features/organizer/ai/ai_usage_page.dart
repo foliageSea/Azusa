@@ -21,12 +21,15 @@ class AiUsagePage extends ConsumerStatefulWidget {
 }
 
 class _AiUsagePageState extends ConsumerState<AiUsagePage> {
+  static const _pageSize = 20;
+
   UsagePeriod _period = UsagePeriod.all;
   UsageStatus _status = UsageStatus.all;
   UsageSort _sort = UsageSort.newest;
   String? _model;
   String _query = '';
-  int _limit = 20;
+  int _limit = _pageSize;
+  bool _loadMoreScheduled = false;
   final _search = TextEditingController();
 
   @override
@@ -47,8 +50,24 @@ class _AiUsagePageState extends ConsumerState<AiUsagePage> {
 
   void _filter(VoidCallback change) => setState(() {
     change();
-    _limit = 20;
+    _limit = _pageSize;
+    _loadMoreScheduled = false;
   });
+
+  void _loadMore(int total) {
+    if (_limit >= total) return;
+    setState(() => _limit = math.min(_limit + _pageSize, total));
+  }
+
+  void _scheduleLoadMore(int total) {
+    if (_loadMoreScheduled || _limit >= total) return;
+    _loadMoreScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadMoreScheduled = false;
+      if (!mounted) return;
+      _loadMore(total);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +107,11 @@ class _AiUsagePageState extends ConsumerState<AiUsagePage> {
             );
             final summary = AiUsageSummary(filtered);
             final history = sortUsage(filtered, query: _query, sort: _sort);
+            final visibleCount = math.min(_limit, history.length);
+            final hasMore = visibleCount < history.length;
             return _UsageContent(
+              hasMore: hasMore,
+              onReachBottom: () => _scheduleLoadMore(history.length),
               filters: _UsageFilters(
                 periodLabels: [l.today, l.usageWeek, l.usageMonth, l.all],
                 periods: [
@@ -128,111 +151,139 @@ class _AiUsagePageState extends ConsumerState<AiUsagePage> {
                   },
                   onChange: (value) => _filter(() => _status = value),
                 ),
-                onRefresh: () => ref.invalidate(aiUsageHistoryProvider),
+                onRefresh: () {
+                  setState(() {
+                    _limit = _pageSize;
+                    _loadMoreScheduled = false;
+                  });
+                  ref.invalidate(aiUsageHistoryProvider);
+                },
               ),
-              children: [
-                _MetricsGrid(
-                  children: [
-                    _Metric(
-                      l.totalEstimatedCost,
-                      _cost(summary),
-                      '${l.usageAverageCost}  ${summary.averageCost == null ? '—' : _money(summary.averageCost!)}',
-                    ),
-                    _Metric(
-                      l.analysisCount,
-                      _number(summary.analyses),
-                      '${l.completed} ${_number(summary.succeeded)}  ·  ${l.failed} ${_number(summary.failed)}',
-                    ),
-                    _Metric(
-                      l.modelRequests,
-                      _number(summary.responses),
-                      '${l.usageRequestsPerAnalysis}  ${summary.requestsPerAnalysis?.toStringAsFixed(1) ?? '—'}',
-                    ),
-                    _Metric(
-                      l.totalInputTokens,
-                      _tokens(summary.inputTokens, summary),
-                      '${l.usageCachedTokens}  ${_tokens(summary.cachedTokens, summary)}',
-                    ),
-                    _Metric(
-                      l.totalOutputTokens,
-                      _tokens(summary.outputTokens, summary),
-                      '${l.usageCacheRate}  ${_percent(summary.cacheHitRate)}',
-                    ),
-                    _Metric(
-                      l.usageModelPerformance,
-                      '${summary.tokensPerSecond?.toStringAsFixed(1) ?? '—'} TPS',
-                      '${l.usageAverageRequestTime}  ${_duration(summary.averageRequestTime)}',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                _Completeness(summary),
-                if (filtered.isNotEmpty) ...[
-                  _Trend(
-                    days: usageByDay(filtered, period: _period, now: now),
-                  ),
-                  const SizedBox(height: 20),
-                  _ModelTable(groups: usageByModel(filtered)),
-                  const SizedBox(height: 24),
-                ],
-                Text(
-                  l.analysisHistory,
-                  style: context.theme.typography.body.lg,
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    SizedBox(
-                      width: isMobileLayout(context) ? double.infinity : 320,
-                      child: FTextField(
-                        hint: l.usageDirectorySearch,
-                        control: .managed(
-                          controller: _search,
-                          onChange: (value) =>
-                              _filter(() => _query = value.text),
-                        ),
-                      ),
-                    ),
-                    _Choice<UsageSort>(
-                      value: _sort,
-                      values: {
-                        UsageSort.newest: l.usageNewest,
-                        UsageSort.cost: l.usageHighestCost,
-                      },
-                      onChange: (value) => _filter(() => _sort = value),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                if (history.isEmpty)
-                  EmptyNotice(
-                    records.isEmpty ? l.noAiUsage : l.usageNoMatches,
-                    icon: records.isEmpty
-                        ? FLucideIcons.chartColumn
-                        : FLucideIcons.search,
-                    child: records.isEmpty
-                        ? null
-                        : FButton(
-                            variant: .outline,
-                            mainAxisSize: MainAxisSize.min,
-                            onPress: _clearFilters,
-                            child: Text(l.clearFilters),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _MetricsGrid(
+                        children: [
+                          _Metric(
+                            l.totalEstimatedCost,
+                            _cost(summary),
+                            '${l.usageAverageCost}  ${summary.averageCost == null ? '—' : _money(summary.averageCost!)}',
                           ),
+                          _Metric(
+                            l.analysisCount,
+                            _number(summary.analyses),
+                            '${l.completed} ${_number(summary.succeeded)}  ·  ${l.failed} ${_number(summary.failed)}',
+                          ),
+                          _Metric(
+                            l.modelRequests,
+                            _number(summary.responses),
+                            '${l.usageRequestsPerAnalysis}  ${summary.requestsPerAnalysis?.toStringAsFixed(1) ?? '—'}',
+                          ),
+                          _Metric(
+                            l.totalInputTokens,
+                            _tokens(summary.inputTokens, summary),
+                            '${l.usageCachedTokens}  ${_tokens(summary.cachedTokens, summary)}',
+                          ),
+                          _Metric(
+                            l.totalOutputTokens,
+                            _tokens(summary.outputTokens, summary),
+                            '${l.usageCacheRate}  ${_percent(summary.cacheHitRate)}',
+                          ),
+                          _Metric(
+                            l.usageModelPerformance,
+                            '${summary.tokensPerSecond?.toStringAsFixed(1) ?? '—'} TPS',
+                            '${l.usageAverageRequestTime}  ${_duration(summary.averageRequestTime)}',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      _Completeness(summary),
+                      if (filtered.isNotEmpty) ...[
+                        _Trend(
+                          days: usageByDay(filtered, period: _period, now: now),
+                        ),
+                        const SizedBox(height: 20),
+                        _ModelTable(groups: usageByModel(filtered)),
+                        const SizedBox(height: 24),
+                      ],
+                      Text(
+                        l.analysisHistory,
+                        style: context.theme.typography.body.lg,
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        children: [
+                          SizedBox(
+                            width: isMobileLayout(context)
+                                ? double.infinity
+                                : 320,
+                            child: FTextField(
+                              hint: l.usageDirectorySearch,
+                              control: .managed(
+                                controller: _search,
+                                onChange: (value) =>
+                                    _filter(() => _query = value.text),
+                              ),
+                            ),
+                          ),
+                          _Choice<UsageSort>(
+                            value: _sort,
+                            values: {
+                              UsageSort.newest: l.usageNewest,
+                              UsageSort.cost: l.usageHighestCost,
+                            },
+                            onChange: (value) => _filter(() => _sort = value),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ),
+                ),
+                if (history.isEmpty)
+                  SliverToBoxAdapter(
+                    child: EmptyNotice(
+                      records.isEmpty ? l.noAiUsage : l.usageNoMatches,
+                      icon: records.isEmpty
+                          ? FLucideIcons.chartColumn
+                          : FLucideIcons.search,
+                      child: records.isEmpty
+                          ? null
+                          : FButton(
+                              variant: .outline,
+                              mainAxisSize: MainAxisSize.min,
+                              onPress: _clearFilters,
+                              child: Text(l.clearFilters),
+                            ),
+                    ),
                   )
                 else ...[
-                  if (!isMobileLayout(context)) _RecordHeader(),
-                  for (final record in history.take(_limit)) ...[
-                    _RecordCard(record, key: ObjectKey(record)),
-                    const SizedBox(height: 8),
-                  ],
-                  if (history.length > _limit)
-                    FButton(
-                      variant: .outline,
-                      onPress: () => setState(() => _limit += 20),
-                      child: Text(
-                        '${l.usageLoadMore} (${math.min(_limit, history.length)} / ${history.length})',
+                  if (!isMobileLayout(context))
+                    SliverToBoxAdapter(child: _RecordHeader()),
+                  SliverList.builder(
+                    key: const ValueKey('usage-record-list'),
+                    itemCount: visibleCount,
+                    itemBuilder: (context, index) {
+                      final record = history[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _RecordCard(record, key: ObjectKey(record)),
+                      );
+                    },
+                  ),
+                  if (hasMore)
+                    SliverToBoxAdapter(
+                      child: FButton(
+                        key: const ValueKey('usage-load-more'),
+                        variant: .outline,
+                        onPress: () => _loadMore(history.length),
+                        child: Text(
+                          '${l.usageLoadMore} ($visibleCount / ${history.length})',
+                        ),
                       ),
                     ),
                 ],
@@ -259,10 +310,19 @@ String _cost(AiUsageSummary summary) => summary.analyses == 0
     : '${summary.pricedAnalyses < summary.analyses ? '≥ ' : ''}${_money(summary.estimatedCost)}';
 
 class _UsageContent extends StatelessWidget {
-  const _UsageContent({required this.filters, required this.children});
+  const _UsageContent({
+    required this.filters,
+    required this.slivers,
+    required this.hasMore,
+    required this.onReachBottom,
+  });
 
   final Widget filters;
-  final List<Widget> children;
+  final List<Widget> slivers;
+  final bool hasMore;
+  final VoidCallback onReachBottom;
+
+  static const _prefetchExtent = 200.0;
 
   @override
   Widget build(BuildContext context) {
@@ -286,15 +346,42 @@ class _UsageContent extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: PageContent(
-              key: const ValueKey('usage-scroll-content'),
-              topPadding: 12,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: children,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: PageContent.maxWidth,
                 ),
-              ],
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (!hasMore ||
+                        notification.depth != 0 ||
+                        notification.metrics.axis != Axis.vertical) {
+                      return false;
+                    }
+                    if ((notification is ScrollUpdateNotification ||
+                            notification is OverscrollNotification) &&
+                        notification.metrics.extentAfter <= _prefetchExtent) {
+                      onReachBottom();
+                    }
+                    return false;
+                  },
+                  child: CustomScrollView(
+                    key: const ValueKey('usage-scroll-content'),
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          padding,
+                          12,
+                          padding,
+                          padding,
+                        ),
+                        sliver: SliverMainAxisGroup(slivers: slivers),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ],
