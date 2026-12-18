@@ -58,7 +58,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=18765)
     args = parser.parse_args()
-    workspace = Path(tempfile.mkdtemp(prefix="azu-webdav-", dir="/tmp/opencode"))
+    base_dir = Path("/tmp/opencode")
+    base_dir.mkdir(parents=True, exist_ok=True)
+    workspace = Path(tempfile.mkdtemp(prefix="azu-webdav-", dir=base_dir))
     root = workspace / "share"
     create_fixture(root)
     config = {
