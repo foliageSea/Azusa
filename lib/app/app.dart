@@ -4,6 +4,7 @@ import 'package:forui/forui.dart';
 
 import '../core/settings/settings.dart';
 import '../core/window/desktop_window.dart';
+import '../features/mcp/mcp_service.dart';
 import '../features/organizer/startup_connection.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'router.dart';
@@ -16,6 +17,7 @@ class StarterApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(startupConnectionProvider);
+    ref.watch(mcpServerProvider);
     final settings = ref.watch(settingsProvider);
     final window = ref.watch(desktopWindowProvider);
     final (:light, :dark) = ref.watch(appThemesProvider);

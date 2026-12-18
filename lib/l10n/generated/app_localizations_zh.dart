@@ -2097,4 +2097,69 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tmdbImageFailed => 'TMDB 图片下载失败';
+
+  @override
+  String get mcpServer => 'MCP 服务';
+
+  @override
+  String get mcpDesktopOnly => '本地常驻 MCP 服务仅支持桌面端（Linux / macOS / Windows）。';
+
+  @override
+  String get mcpEnabled => '启用本地 MCP 服务（启动桌面端时自动运行）';
+
+  @override
+  String get mcpAllowWrites => '允许写入操作（执行移动 / 重命名）';
+
+  @override
+  String get mcpAllowWritesHint =>
+      '默认仅开放只读浏览、TMDB 查询与方案预览；开启后外部 Agent 可通过 execute_rename_plan 修改 NAS 文件。';
+
+  @override
+  String get mcpPort => '监听端口（仅绑定 127.0.0.1）';
+
+  @override
+  String get mcpPortInvalid => '端口必须为 1024 到 65535 之间的整数';
+
+  @override
+  String get mcpAuthToken => 'Bearer 访问令牌（可选，留空表示本机免鉴权）';
+
+  @override
+  String get mcpGenerateToken => '生成随机令牌';
+
+  @override
+  String mcpStatusRunning(int port) {
+    return '运行中 · 127.0.0.1:$port';
+  }
+
+  @override
+  String get mcpStatusStarting => '正在启动…';
+
+  @override
+  String get mcpStatusStopped => '已停止';
+
+  @override
+  String mcpStatusError(String error) {
+    return '启动失败：$error';
+  }
+
+  @override
+  String get mcpEndpoints => '接入地址';
+
+  @override
+  String get mcpStreamableEndpoint => 'Streamable HTTP';
+
+  @override
+  String get mcpSseEndpoint => 'HTTP + SSE（兼容旧版）';
+
+  @override
+  String get mcpCopyUrl => '复制地址';
+
+  @override
+  String get mcpCopyClientConfig => '复制客户端配置 JSON';
+
+  @override
+  String get mcpCopied => '已复制到剪贴板';
+
+  @override
+  String get mcpRestart => '重启服务';
 }

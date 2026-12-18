@@ -18,6 +18,7 @@ import '../../../core/settings/naming_format.dart';
 import '../../settings/settings_page.dart';
 import '../../settings/settings_tab.dart';
 import '../../settings/configuration_backup_section.dart';
+import '../../mcp/mcp_settings_section.dart';
 import 'configuration_backup.dart';
 import 'connection_settings.dart';
 import 'webdav_manager.dart';
@@ -565,6 +566,10 @@ class _ConnectionsPageState extends ConsumerState<ConnectionsPage> {
                   onChange: (v) => setState(() => proxyTmdb = v),
                 ),
               ]),
+            ),
+            FTabEntry(
+              label: Text(l.mcpServer),
+              child: McpSettingsSection(locked: locked),
             ),
             FTabEntry(
               label: Text(l.appAbout),

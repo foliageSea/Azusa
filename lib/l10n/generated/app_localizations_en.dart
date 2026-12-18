@@ -2164,4 +2164,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tmdbImageFailed => 'TMDB image download failed';
+
+  @override
+  String get mcpServer => 'MCP Server';
+
+  @override
+  String get mcpDesktopOnly =>
+      'The resident local MCP server is only available on desktop (Linux / macOS / Windows).';
+
+  @override
+  String get mcpEnabled =>
+      'Enable local MCP server (auto-start on desktop launch)';
+
+  @override
+  String get mcpAllowWrites => 'Allow write operations (execute move / rename)';
+
+  @override
+  String get mcpAllowWritesHint =>
+      'Read-only by default (browse, scan, TMDB lookup, and plan preview). Enable this to let external agents modify NAS files via execute_rename_plan.';
+
+  @override
+  String get mcpPort => 'Listening port (bound to 127.0.0.1 only)';
+
+  @override
+  String get mcpPortInvalid => 'Port must be an integer between 1024 and 65535';
+
+  @override
+  String get mcpAuthToken =>
+      'Bearer token (optional; leave empty for local access without auth)';
+
+  @override
+  String get mcpGenerateToken => 'Generate token';
+
+  @override
+  String mcpStatusRunning(int port) {
+    return 'Running · 127.0.0.1:$port';
+  }
+
+  @override
+  String get mcpStatusStarting => 'Starting…';
+
+  @override
+  String get mcpStatusStopped => 'Stopped';
+
+  @override
+  String mcpStatusError(String error) {
+    return 'Failed to start: $error';
+  }
+
+  @override
+  String get mcpEndpoints => 'Endpoints';
+
+  @override
+  String get mcpStreamableEndpoint => 'Streamable HTTP';
+
+  @override
+  String get mcpSseEndpoint => 'HTTP + SSE (legacy)';
+
+  @override
+  String get mcpCopyUrl => 'Copy URL';
+
+  @override
+  String get mcpCopyClientConfig => 'Copy client config JSON';
+
+  @override
+  String get mcpCopied => 'Copied to clipboard';
+
+  @override
+  String get mcpRestart => 'Restart server';
 }

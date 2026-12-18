@@ -5,6 +5,7 @@ enum SettingsTab {
   ai,
   tmdb,
   proxy,
+  mcp,
   about;
 
   static SettingsTab fromParameter(String? value) => value == 'webdav'

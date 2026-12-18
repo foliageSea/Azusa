@@ -3925,6 +3925,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'TMDB image download failed'**
   String get tmdbImageFailed;
+
+  /// No description provided for @mcpServer.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP Server'**
+  String get mcpServer;
+
+  /// No description provided for @mcpDesktopOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The resident local MCP server is only available on desktop (Linux / macOS / Windows).'**
+  String get mcpDesktopOnly;
+
+  /// No description provided for @mcpEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable local MCP server (auto-start on desktop launch)'**
+  String get mcpEnabled;
+
+  /// No description provided for @mcpAllowWrites.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow write operations (execute move / rename)'**
+  String get mcpAllowWrites;
+
+  /// No description provided for @mcpAllowWritesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only by default (browse, scan, TMDB lookup, and plan preview). Enable this to let external agents modify NAS files via execute_rename_plan.'**
+  String get mcpAllowWritesHint;
+
+  /// No description provided for @mcpPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening port (bound to 127.0.0.1 only)'**
+  String get mcpPort;
+
+  /// No description provided for @mcpPortInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Port must be an integer between 1024 and 65535'**
+  String get mcpPortInvalid;
+
+  /// No description provided for @mcpAuthToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Bearer token (optional; leave empty for local access without auth)'**
+  String get mcpAuthToken;
+
+  /// No description provided for @mcpGenerateToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate token'**
+  String get mcpGenerateToken;
+
+  /// No description provided for @mcpStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running · 127.0.0.1:{port}'**
+  String mcpStatusRunning(int port);
+
+  /// No description provided for @mcpStatusStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get mcpStatusStarting;
+
+  /// No description provided for @mcpStatusStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get mcpStatusStopped;
+
+  /// No description provided for @mcpStatusError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to start: {error}'**
+  String mcpStatusError(String error);
+
+  /// No description provided for @mcpEndpoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoints'**
+  String get mcpEndpoints;
+
+  /// No description provided for @mcpStreamableEndpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Streamable HTTP'**
+  String get mcpStreamableEndpoint;
+
+  /// No description provided for @mcpSseEndpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP + SSE (legacy)'**
+  String get mcpSseEndpoint;
+
+  /// No description provided for @mcpCopyUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy URL'**
+  String get mcpCopyUrl;
+
+  /// No description provided for @mcpCopyClientConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy client config JSON'**
+  String get mcpCopyClientConfig;
+
+  /// No description provided for @mcpCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard'**
+  String get mcpCopied;
+
+  /// No description provided for @mcpRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart server'**
+  String get mcpRestart;
 }
 
 class _AppLocalizationsDelegate
