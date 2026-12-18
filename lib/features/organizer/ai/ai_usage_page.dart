@@ -213,24 +213,36 @@ class _AiUsagePageState extends ConsumerState<AiUsagePage> {
                         style: context.theme.typography.body.lg,
                       ),
                       const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
+                      Row(
                         children: [
-                          SizedBox(
-                            width: isMobileLayout(context)
-                                ? double.infinity
-                                : 320,
-                            child: FTextField(
-                              hint: l.usageDirectorySearch,
-                              control: .managed(
-                                controller: _search,
-                                onChange: (value) =>
-                                    _filter(() => _query = value.text),
+                          if (isMobileLayout(context))
+                            Expanded(
+                              child: FTextField(
+                                key: const ValueKey('usage-directory-search'),
+                                hint: l.usageDirectorySearch,
+                                control: .managed(
+                                  controller: _search,
+                                  onChange: (value) =>
+                                      _filter(() => _query = value.text),
+                                ),
+                              ),
+                            )
+                          else
+                            SizedBox(
+                              width: 320,
+                              child: FTextField(
+                                key: const ValueKey('usage-directory-search'),
+                                hint: l.usageDirectorySearch,
+                                control: .managed(
+                                  controller: _search,
+                                  onChange: (value) =>
+                                      _filter(() => _query = value.text),
+                                ),
                               ),
                             ),
-                          ),
+                          SizedBox(width: isMobileLayout(context) ? 8 : 12),
                           _Choice<UsageSort>(
+                            key: const ValueKey('usage-sort-select'),
                             value: _sort,
                             values: {
                               UsageSort.newest: l.usageNewest,

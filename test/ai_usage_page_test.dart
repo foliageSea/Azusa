@@ -69,6 +69,21 @@ void main() {
     expect(recordSliver().delegate.estimatedChildCount, 20);
     expect(find.text('/media/show-25/'), findsNothing);
 
+    final searchFinder = find.byKey(
+      const ValueKey('usage-directory-search'),
+      skipOffstage: false,
+    );
+    final sortFinder = find.byKey(
+      const ValueKey('usage-sort-select'),
+      skipOffstage: false,
+    );
+    await tester.ensureVisible(searchFinder);
+    await tester.pumpAndSettle();
+    final searchRect = tester.getRect(searchFinder);
+    final sortRect = tester.getRect(sortFinder);
+    expect(searchRect.right, lessThanOrEqualTo(sortRect.left));
+    expect(searchRect.center.dy, closeTo(sortRect.center.dy, 1));
+
     final scrollView = find.byKey(const ValueKey('usage-scroll-content'));
     final scrollable = tester.state<ScrollableState>(
       find.descendant(of: scrollView, matching: find.byType(Scrollable)).first,
