@@ -35,7 +35,7 @@ Azusa 是一款 Flutter 影视文件整理工具，支持 WebDAV 和 SMB 2/3。�
 
 ## 软件截图
 
-![Azusa 整理助手：对话生成方案与目录树预览](docs/image.png)
+![Azusa 整理助手：对话生成方案与目录树预览](website/image.png)
 
 ## 文档
 
