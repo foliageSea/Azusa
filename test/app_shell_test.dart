@@ -230,6 +230,51 @@ void main() {
       variant: TargetPlatformVariant({platform}),
     );
   }
+
+  for (final width in [480.0, 1280.0]) {
+    testWidgets(
+      'disconnected organizer centers connect action without toolbar or bottom bar at $width',
+      (tester) async {
+        final organizer = await _mountOrganizer(
+          tester,
+          Size(width, 800),
+          nativeWindow: true,
+          initialDirectory: '',
+        );
+
+        final emptyState = find.byKey(const ValueKey('nas-empty-state'));
+        final connect = find.byKey(const ValueKey('nas-connection-toggle'));
+
+        expect(emptyState, findsOneWidget);
+        expect(find.byKey(const ValueKey('nas-browser')), findsNothing);
+        expect(find.byType(FCard), findsNothing);
+        expect(
+          find.descendant(of: emptyState, matching: connect),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('nas-browser-toolbar')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('organizer-bottom-actions')),
+          findsNothing,
+        );
+        expect(find.byType(FTextField), findsNothing);
+
+        await tester.tap(connect);
+        await tester.pumpAndSettle();
+
+        expect(organizer.listed, [_root]);
+        expect(
+          find.byKey(const ValueKey('nas-browser-toolbar')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('organizer-bottom-actions')),
+          findsOneWidget,
+        );
+      },
+      variant: TargetPlatformVariant({TargetPlatform.linux}),
+    );
+  }
 }
 
 const _nas = WebDavConnection(
@@ -247,6 +292,7 @@ Future<_HeaderOrganizer> _mountOrganizer(
   WidgetTester tester,
   Size size, {
   required bool nativeWindow,
+  String initialDirectory = _directory,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -279,7 +325,7 @@ Future<_HeaderOrganizer> _mountOrganizer(
     ],
   );
   addTearDown(router.dispose);
-  final organizer = _HeaderOrganizer();
+  final organizer = _HeaderOrganizer(initialDirectory: initialDirectory);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -306,10 +352,13 @@ Future<_HeaderOrganizer> _mountOrganizer(
 }
 
 class _HeaderOrganizer extends OrganizerController {
+  _HeaderOrganizer({this.initialDirectory = _directory});
+
+  final String initialDirectory;
   final listed = <String>[];
 
   @override
-  OrganizerState build() => const OrganizerState(directory: _directory);
+  OrganizerState build() => OrganizerState(directory: initialDirectory);
 
   void setExecuting(bool executing) =>
       state = state.copyWith(executing: executing);

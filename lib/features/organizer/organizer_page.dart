@@ -246,13 +246,14 @@ class _OrganizerPageState extends ConsumerState<OrganizerPage> {
               ],
             ),
           ),
-          _bottomActions(
-            context,
-            state,
-            locked: locked,
-            root: root,
-            scope: scope,
-          ),
+          if (state.directory.isNotEmpty)
+            _bottomActions(
+              context,
+              state,
+              locked: locked,
+              root: root,
+              scope: scope,
+            ),
         ],
       ),
     );
@@ -465,6 +466,24 @@ class _OrganizerPageState extends ConsumerState<OrganizerPage> {
     required String root,
   }) {
     final connected = state.directory.isNotEmpty;
+    if (!connected) {
+      return Center(
+        key: const ValueKey('nas-empty-state'),
+        child: EmptyState(
+          context.l10n.browseNasHint,
+          icon: FLucideIcons.hardDrive,
+          child: FButton(
+            key: const ValueKey('nas-connection-toggle'),
+            mainAxisSize: MainAxisSize.min,
+            prefix: locked
+                ? const FCircularProgress(size: .sm)
+                : const Icon(FLucideIcons.plugZap),
+            onPress: locked ? null : () => _openDirectory(null),
+            child: Text(context.l10n.connectNas),
+          ),
+        ),
+      );
+    }
 
     final query = filter.text.trim().toLowerCase();
     final order = ref.watch(
@@ -499,130 +518,116 @@ class _OrganizerPageState extends ConsumerState<OrganizerPage> {
           final actions = Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (connected) ...[
+              FPopoverMenu(
+                menuAnchor: Alignment.topRight,
+                childAnchor: Alignment.bottomRight,
+                menu: [
+                  FItemGroup(
+                    children: [
+                      for (final (value, label) in [
+                        (DirectorySort.nameAscending, context.l10n.sortName),
+                        (
+                          DirectorySort.modifiedDescending,
+                          context.l10n.sortModified,
+                        ),
+                        (DirectorySort.sizeDescending, context.l10n.sortSize),
+                      ])
+                        FItem(
+                          key: ValueKey('directory-sort-${value.name}'),
+                          title: Text(label),
+                          semanticsLabel: order.sameField(value)
+                              ? '$label · ${order.ascending ? context.l10n.sortAscending : context.l10n.sortDescending}'
+                              : label,
+                          semanticsChecked: order.sameField(value),
+                          suffix: order.sameField(value)
+                              ? Icon(
+                                  order.ascending
+                                      ? FLucideIcons.arrowUp
+                                      : FLucideIcons.arrowDown,
+                                )
+                              : null,
+                          onPress: locked || _savingSort
+                              ? null
+                              : () => _setSort(
+                                  order.sameField(value)
+                                      ? order.reversed
+                                      : value,
+                                ),
+                        ),
+                    ],
+                  ),
+                ],
+                builder: (_, controller, _) => FButton.icon(
+                  key: const ValueKey('directory-sort'),
+                  variant: .outline,
+                  size: .sm,
+                  semanticsLabel: context.l10n.sortDirectory,
+                  onPress: locked || _savingSort ? null : controller.toggle,
+                  child: const Icon(FLucideIcons.arrowUpDown),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (compactActions)
                 FPopoverMenu(
                   menuAnchor: Alignment.topRight,
                   childAnchor: Alignment.bottomRight,
-                  menu: [
+                  menuBuilder: (_, controller, _) => [
                     FItemGroup(
                       children: [
-                        for (final (value, label) in [
-                          (DirectorySort.nameAscending, context.l10n.sortName),
-                          (
-                            DirectorySort.modifiedDescending,
-                            context.l10n.sortModified,
-                          ),
-                          (DirectorySort.sizeDescending, context.l10n.sortSize),
-                        ])
-                          FItem(
-                            key: ValueKey('directory-sort-${value.name}'),
-                            title: Text(label),
-                            semanticsLabel: order.sameField(value)
-                                ? '$label · ${order.ascending ? context.l10n.sortAscending : context.l10n.sortDescending}'
-                                : label,
-                            semanticsChecked: order.sameField(value),
-                            suffix: order.sameField(value)
-                                ? Icon(
-                                    order.ascending
-                                        ? FLucideIcons.arrowUp
-                                        : FLucideIcons.arrowDown,
-                                  )
-                                : null,
-                            onPress: locked || _savingSort
-                                ? null
-                                : () => _setSort(
-                                    order.sameField(value)
-                                        ? order.reversed
-                                        : value,
-                                  ),
-                          ),
+                        ...scrapeMenuItems(context, controller, locked),
+                        FItem(
+                          key: const ValueKey('empty-directory-cleanup'),
+                          prefix: const Icon(FLucideIcons.folderMinus),
+                          title: Text(context.l10n.cleanEmptyDirectories),
+                          onPress: locked
+                              ? null
+                              : () async {
+                                  await controller.hide();
+                                  if (context.mounted) {
+                                    await showEmptyDirectoryDialog(context);
+                                  }
+                                },
+                        ),
+                        FItem(
+                          key: const ValueKey('nas-connection-toggle'),
+                          prefix: const Icon(FLucideIcons.unplug),
+                          title: Text(context.l10n.disconnect),
+                          onPress: locked
+                              ? null
+                              : () async {
+                                  await controller.hide();
+                                  if (context.mounted) {
+                                    _controller.disconnect();
+                                  }
+                                },
+                        ),
                       ],
                     ),
                   ],
                   builder: (_, controller, _) => FButton.icon(
-                    key: const ValueKey('directory-sort'),
+                    key: const ValueKey('nas-browser-actions'),
                     variant: .outline,
                     size: .sm,
-                    semanticsLabel: context.l10n.sortDirectory,
-                    onPress: locked || _savingSort ? null : controller.toggle,
-                    child: const Icon(FLucideIcons.arrowUpDown),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (compactActions)
-                  FPopoverMenu(
-                    menuAnchor: Alignment.topRight,
-                    childAnchor: Alignment.bottomRight,
-                    menuBuilder: (_, controller, _) => [
-                      FItemGroup(
-                        children: [
-                          ...scrapeMenuItems(context, controller, locked),
-                          FItem(
-                            key: const ValueKey('empty-directory-cleanup'),
-                            prefix: const Icon(FLucideIcons.folderMinus),
-                            title: Text(context.l10n.cleanEmptyDirectories),
-                            onPress: locked
-                                ? null
-                                : () async {
-                                    await controller.hide();
-                                    if (context.mounted) {
-                                      await showEmptyDirectoryDialog(context);
-                                    }
-                                  },
-                          ),
-                          FItem(
-                            key: const ValueKey('nas-connection-toggle'),
-                            prefix: const Icon(FLucideIcons.unplug),
-                            title: Text(context.l10n.disconnect),
-                            onPress: locked
-                                ? null
-                                : () async {
-                                    await controller.hide();
-                                    if (context.mounted) {
-                                      _controller.disconnect();
-                                    }
-                                  },
-                          ),
-                        ],
-                      ),
-                    ],
-                    builder: (_, controller, _) => FButton.icon(
-                      key: const ValueKey('nas-browser-actions'),
-                      variant: .outline,
-                      size: .sm,
-                      semanticsLabel: context.l10n.entryActions(
-                        context.l10n.filesTab,
-                      ),
-                      onPress: locked ? null : controller.toggle,
-                      child: const Icon(FLucideIcons.ellipsis),
+                    semanticsLabel: context.l10n.entryActions(
+                      context.l10n.filesTab,
                     ),
-                  )
-                else ...[
-                  const ScrapeButton(),
-                  const SizedBox(width: 8),
-                  const EmptyDirectoryButton(),
-                ],
-              ],
-              if (!compactActions || !connected) ...[
-                if (connected) const SizedBox(width: 8),
+                    onPress: locked ? null : controller.toggle,
+                    child: const Icon(FLucideIcons.ellipsis),
+                  ),
+                )
+              else ...[
+                const ScrapeButton(),
+                const SizedBox(width: 8),
+                const EmptyDirectoryButton(),
+                const SizedBox(width: 8),
                 FButton(
                   key: const ValueKey('nas-connection-toggle'),
-                  variant: connected ? .outline : .primary,
+                  variant: .outline,
                   size: .sm,
                   mainAxisSize: MainAxisSize.min,
-                  onPress: locked
-                      ? null
-                      : connected
-                      ? _controller.disconnect
-                      : () => _openDirectory(null),
-                  prefix: Icon(
-                    connected ? FLucideIcons.unplug : FLucideIcons.plugZap,
-                  ),
-                  child: Text(
-                    connected
-                        ? context.l10n.disconnect
-                        : context.l10n.connectNas,
-                  ),
+                  onPress: locked ? null : _controller.disconnect,
+                  prefix: const Icon(FLucideIcons.unplug),
+                  child: Text(context.l10n.disconnect),
                 ),
               ],
             ],
@@ -638,25 +643,20 @@ class _OrganizerPageState extends ConsumerState<OrganizerPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    if (connected) ...[
-                      Expanded(
-                        child: LayoutBuilder(
-                          builder: (context, constraints) =>
-                              DirectoryBreadcrumb(
-                                key: const ValueKey('directory-breadcrumb'),
-                                directory: state.directory,
-                                root: root,
-                                locked: locked,
-                                onOpen: _openDirectory,
-                                collapseRoot: constraints.maxWidth < 130,
-                                currentKey: const ValueKey(
-                                  'directory-current-crumb',
-                                ),
-                              ),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) => DirectoryBreadcrumb(
+                          key: const ValueKey('directory-breadcrumb'),
+                          directory: state.directory,
+                          root: root,
+                          locked: locked,
+                          onOpen: _openDirectory,
+                          collapseRoot: constraints.maxWidth < 130,
+                          currentKey: const ValueKey('directory-current-crumb'),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                    ],
+                    ),
+                    const SizedBox(width: 8),
                     actions,
                   ],
                 ),
@@ -665,9 +665,8 @@ class _OrganizerPageState extends ConsumerState<OrganizerPage> {
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
                 child: Row(
                   children: [
-                    if (connected &&
-                        (visibleDirectories.isNotEmpty ||
-                            state.selectedDirectories.isNotEmpty)) ...[
+                    if (visibleDirectories.isNotEmpty ||
+                        state.selectedDirectories.isNotEmpty) ...[
                       ConstrainedBox(
                         key: const ValueKey('directory-selection-bar'),
                         constraints: BoxConstraints(
@@ -723,7 +722,6 @@ class _OrganizerPageState extends ConsumerState<OrganizerPage> {
                         child: SizedBox(
                           width: 240,
                           child: FTextField(
-                            enabled: connected,
                             control: .managed(
                               controller: filter,
                               onChange: (_) => setState(() {}),
@@ -763,21 +761,17 @@ class _OrganizerPageState extends ConsumerState<OrganizerPage> {
                     return KeyEventResult.ignored;
                   },
                   child: ClipRect(
-                    child: !connected || visible.isEmpty
+                    child: visible.isEmpty
                         ? Center(
                             key: const ValueKey('nas-empty-state'),
                             child: EmptyState(
-                              !connected
-                                  ? context.l10n.browseNasHint
-                                  : state.entries.isEmpty
+                              state.entries.isEmpty
                                   ? context.l10n.directoryEmpty
                                   : context.l10n.noNameMatches,
-                              icon: !connected
-                                  ? FLucideIcons.hardDrive
-                                  : state.entries.isEmpty
+                              icon: state.entries.isEmpty
                                   ? FLucideIcons.folderOpen
                                   : FLucideIcons.search,
-                              child: connected && state.entries.isNotEmpty
+                              child: state.entries.isNotEmpty
                                   ? FButton(
                                       variant: .outline,
                                       mainAxisSize: MainAxisSize.min,
